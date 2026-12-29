@@ -326,6 +326,35 @@ func fileDownloadHandler(w http.ResponseWriter, r *http.Request) {
 	io.Copy(w, file)
 }
 
+func createUniqueFile(dir, filename string) (*os.File, string, error) {
+	ext := filepath.Ext(filename)
+	name := strings.TrimSuffix(filename, ext)
+
+	for counter := 0; ; counter++ {
+		candidate := filename
+
+		if counter > 0 {
+			candidate = fmt.Sprintf("%s (%d)%s", name, counter, ext)
+		}
+
+		fullPath := filepath.Join(dir, candidate)
+
+		file, err := os.OpenFile(
+			fullPath,
+			os.O_WRONLY|os.O_CREATE|os.O_EXCL,
+			0644,
+		)
+
+		if err == nil {
+			return file, candidate, nil
+		}
+
+		if !os.IsExist(err) {
+			return nil, "", err
+		}
+	}
+}
+
 func fileUploadHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 
@@ -336,20 +365,28 @@ func fileUploadHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Get the file from form data
-		file, header, err := r.FormFile("file")
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		// Get all uploaded files
+		files := r.MultipartForm.File["file"]
+		if len(files) == 0 {
+			http.Error(w, "No files uploaded", http.StatusBadRequest)
 			return
 		}
-		defer file.Close()
+		// Get the file from form data
+		// file, header, err := r.FormFile("file")
+		// if err != nil {
+		// 	http.Error(w, err.Error(), http.StatusBadRequest)
+		// 	return
+		// }
+		// defer file.Close()
 
 		uploadPath := r.FormValue("uploadPath")
 		fullUploadPath := filepath.Join(defaultDir, uploadPath)
 
 		// sanitize filepath
-		fullUploadPath = filepath.Clean(fullUploadPath)
-		if !strings.HasPrefix(fullUploadPath, defaultDir) {
+		relPath, err := filepath.Rel(defaultDir, fullUploadPath)
+
+		if err != nil || relPath == ".." ||
+			strings.HasPrefix(relPath, ".."+string(filepath.Separator)) {
 			http.Error(w, "Invalid path", http.StatusBadRequest)
 			return
 		}
@@ -374,21 +411,46 @@ func fileUploadHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Create a new file in the uploads directory
-		sanitizedFilename := sanitizeFilename(header.Filename)
+		// Process each uploaded file
+		for _, header := range files {
 
-		dst, err := os.Create(filepath.Join(fullUploadPath, sanitizedFilename))
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		defer dst.Close()
+			file, err := header.Open()
+			if err != nil {
+				http.Error(w, "Error opening uploaded file", http.StatusInternalServerError)
+				return
+			}
 
-		// Copy the uploaded file to the filesystem
-		_, err = io.Copy(dst, file)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
+			// Sanitize filename
+			sanitizedFilename := sanitizeFilename(header.Filename)
+
+			if sanitizedFilename == "" {
+				file.Close()
+				http.Error(w, "Invalid filename", http.StatusBadRequest)
+				return
+			}
+
+			dst, uniqueFilename, err := createUniqueFile(
+				fullUploadPath,
+				sanitizedFilename,
+			)
+
+			if err != nil {
+				file.Close()
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+
+			// Copy uploaded file
+			_, copyErr := io.Copy(dst, file)
+
+			dst.Close()
+			file.Close()
+
+			if copyErr != nil {
+				os.Remove(filepath.Join(fullUploadPath, uniqueFilename))
+				http.Error(w, copyErr.Error(), http.StatusInternalServerError)
+				return
+			}
 		}
 
 		// debug

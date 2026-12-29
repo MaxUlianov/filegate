@@ -51,7 +51,7 @@
                         <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to upload</span> or drag and drop</p>
                     </div>
                     
-                    <input id="dropzone-file" type="file" name="file" class="hidden" />
+                    <input id="dropzone-file" type="file" multiple name="file" class="hidden" />
                 </label>
                 </div>
 
@@ -77,6 +77,8 @@
     const dropZone = document.getElementById('dropzone');
     const fileInput = document.getElementById('dropzone-file');
     const fileList = document.getElementById('file-list');
+
+    let selectedFiles = [];
 
     ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
         dropZone.addEventListener(eventName, preventDefaults, false);
@@ -107,20 +109,55 @@
     }
 
     function handleDrop(e) {
-        const dt = e.dataTransfer;
-        const files = dt.files;
-        handleFiles(files);
+        const files = Array.from(e.dataTransfer.files);
+
+        selectedFiles = selectedFiles.concat(files);
+
+        syncFiles();
     }
 
     function handleFiles(files) {
-        fileInput.files = files;
-        updateFileList(files);
+        selectedFiles = Array.from(files);
+        syncFiles();
     }
 
-    function updateFileList(files) {
-        fileList.innerHTML = Array.from(files)
-            .map(file => `${file.name}<br>`)
-            .join('');
+    function syncFiles() {
+        const dataTransfer = new DataTransfer();
+
+        selectedFiles.forEach(file => {
+            dataTransfer.items.add(file);
+        });
+
+        fileInput.files = dataTransfer.files;
+
+        updateFileList();
+    }
+
+    function updateFileList() {
+        fileList.innerHTML = '';
+
+        selectedFiles.forEach((file, index) => {
+            const item = document.createElement('div');
+            item.className = 'flex justify-between items-center py-1';
+
+            const name = document.createElement('span');
+            name.textContent = file.name;
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.textContent = 'Remove';
+            removeButton.className = 'text-red-500 cursor:pointer hover:text-red-700 ml-4';
+
+            removeButton.addEventListener('click', function() {
+                selectedFiles.splice(index, 1);
+                syncFiles();
+            });
+
+            item.appendChild(name);
+            item.appendChild(removeButton);
+
+            fileList.appendChild(item);
+        });
     }
 
     fileInput.addEventListener('change', function(e) {
