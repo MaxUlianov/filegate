@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -6,37 +7,79 @@
     <title>FileGate Login</title>
     <link rel="stylesheet" href="/static/css/stylesheet.css">
 </head>
-<body class="bg-white">
 
-    <div class="mx-auto w-8/12 mt-20">
-        <div class="mx-auto w-11/12">
+<body class="bg-white min-h-screen">
 
-            <div class="text-gray-800 px-4 py-2 text-pretty w-10/12 mx-auto">
-                <form action="/login/" method="POST" class="w-1/2 mx-auto">
-                    {{if eq . "LOGINERROR"}}
-                        <img src="/static/assets/logo/filegate-closed-red-512.png" alt="FileGate Closed Red" class="w-1/2 mx-auto object-cover">
-                        <p class="text-red-500 font-bold mb-2">Invalid credentials</p>
-                    {{else}}
-                        <img src="/static/assets/logo/filegate-closed-512.png" alt="FileGate Closed" class="w-1/2 mx-auto object-cover">
-                    {{end}}
+    <div class="mx-auto w-full max-w-md px-4 pt-10 sm:pt-20">
 
-                    <label for="username" class="mt-2 block w-full text-md font-bold text-gray-700">User</label>
-                    <select id="username" name="username" class='mt-1 block w-full px-2 py-1 border-2 {{if eq . "ERROR"}} border-red-500 {{else}} border-gray-300 {{end}} rounded-md shadow-sm focus:ring focus:ring-sky-300' required>
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
-                    </select>
-                                        
-                    <label for="password" class="mt-2 block w-full text-md font-bold text-gray-700">Password</label>
-                    <input type="password" id="password" name="password" class='mt-1 block w-full px-2 py-1 border-2 {{if eq . "ERROR"}} border-red-500 {{else}} border-gray-300 {{end}} rounded-md shadow-sm focus:ring focus:ring-sky-300' placeholder="password" required>
-                                
-                    <button type="submit" class="my-3 bg-gray-500 text-white rounded-xl px-4 py-2 hover:bg-gray-300 hover:text-gray-500 font-bold">
-                        Login
-                    </button>
+        <div class="text-gray-800">
 
-                </form>
+            <form action="/login/" method="POST"
+                  class="w-full mx-auto">
 
-            </div>
+                {{if eq . "LOGINERROR"}}
+                    <img src="/static/assets/logo/filegate-closed-red-512.png"
+                         alt="FileGate Closed Red"
+                         class="w-40 sm:w-48 mx-auto object-contain">
+
+                    <p class="text-red-500 font-bold mb-4 text-center">
+                        Invalid credentials
+                    </p>
+                {{else}}
+                    <img src="/static/assets/logo/filegate-closed-512.png"
+                         alt="FileGate Closed"
+                         class="w-40 sm:w-48 mx-auto object-contain mb-6">
+                {{end}}
+
+                <label for="username"
+                       class="mt-4 mb-2 block text-base font-bold text-gray-700">
+                    User
+                </label>
+
+                <select id="username"
+                        name="username"
+                        class="block w-full px-4 py-3 text-base border-2
+                        {{if eq . "ERROR"}} border-red-500 {{else}} border-gray-300 {{end}}
+                        rounded-lg shadow-sm focus:outline-none focus:ring-2
+                        focus:ring-sky-300 focus:border-sky-500"
+                        required>
+
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+
+                </select>
+
+                <label for="password"
+                       class="mt-5 mb-2 block text-base font-bold text-gray-700">
+                    Password
+                </label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       class="block w-full px-4 py-3 text-base border-2
+                       {{if eq . "ERROR"}} border-red-500 {{else}} border-gray-300 {{end}}
+                       rounded-lg shadow-sm focus:outline-none focus:ring-2
+                       focus:ring-sky-300 focus:border-sky-500"
+                       placeholder="Password"
+                       autocomplete="current-password"
+                       required>
+
+                <button type="submit"
+                        class="mt-6 w-full cursor-pointer bg-gray-600 text-white
+                        rounded-lg px-8 py-3 text-base font-bold
+                        hover:bg-gray-300 hover:text-gray-700
+                        focus:outline-none focus:ring-2 focus:ring-sky-400
+                        focus:ring-offset-2 transition-colors">
+
+                    Login
+
+                </button>
+
+            </form>
+
         </div>
     </div>
+
 </body>
 </html>
